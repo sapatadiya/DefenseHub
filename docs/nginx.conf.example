@@ -1,0 +1,49 @@
+# Example nginx site for hosting the GuardHub build (`npm run build` -> dist/).
+#
+# One `location` per server in VITE_SERVERS. The location prefix MUST be `/proxy/<server-id>/`
+# where <server-id> is the slug of the server name (`Portal 1` -> `portal-1`, `Portal 10` -> `portal-10`).
+# Each location forwards to the real API and forces `User-Agent: PORTAL`; WebSocket upgrade
+# headers are required for the SignalR `guardHub` endpoint.
+
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      close;
+}
+
+server {
+    listen 80;
+    server_name guardhub.example.com;
+
+    root /var/www/guardhub/dist;
+    index index.html;
+
+    location / {
+        try_files $uri /index.html;
+    }
+
+    location /proxy/portal-1/ {
+        proxy_pass https://api1.retailzpos.com/;
+        proxy_ssl_server_name on;
+        proxy_set_header Host api1.retailzpos.com;
+        proxy_set_header User-Agent "PORTAL";
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_read_timeout 3600s;
+    }
+
+    # Guard Key REST routes live on the ADMIN API host -> `/proxy/<server-id>-admin/`.
+    # (The SignalR hub connects directly from the browser, no proxy rule needed.)
+    location /proxy/portal-1-admin/ {
+        proxy_pass https://adminapi1.retailzpos.com/;
+        proxy_ssl_server_name on;
+        proxy_set_header Host adminapi1.retailzpos.com;
+        proxy_set_header User-Agent "PORTAL";
+        proxy_http_version 1.1;
+    }
+
+    # ... repeat both locations for portal-2 ... portal-12:
+    #     portal-4  -> ohioapi / ohioadminapi
+    #     portal-10 -> apix / adminapix, portal-11 -> apixi / adminapixi
+    #     others    -> api<N> / adminapi<N>  (all under .retailzpos.com)
+}

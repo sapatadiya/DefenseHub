@@ -1,0 +1,17 @@
+---
+description: GuardHub project rules (React + Vite multi-server Guard Key dashboard)
+alwaysApply: true
+---
+
+Read `AGENTS.md` at the repo root before making changes; it documents the architecture and backend contract.
+
+Hard rules:
+- Feature-based layout under `src/features/<feature>/{api,hooks,components,pages,store}`. Shared code only in `src/{components,lib,config,types}`.
+- TypeScript strict, no `any`. Use the `@/` alias across features. Read env only via `src/config/env.ts`.
+- All HTTP goes through `src/lib/http.ts` (`postJson`); SignalR only through `features/guard-keys/api/guardHubConnection.ts`.
+- One `useGuardKey` hook instance (= one SignalR connection) per server card. Keep the `disposed` guard (React StrictMode).
+- Requests must reach the API through the `/proxy/<server-id>` path (it injects `User-Agent: PORTAL`; browsers cannot). Keep the anchored regex proxy keys in `vite.config.ts`.
+- Login uses the server's API host; Guard Key REST (`Guard/Get`, `Guard/Generate`) and the `/guardHub` SignalR hub exist ONLY on its admin host (`VITE_SERVERS` = `Name|ApiUrl|AdminApiUrl`, proxy `/proxy/<id>-admin`). The hub connects directly (`getHubBaseUrl`), falling back to REST.
+- Login succeeds if ANY server returns `Status === 1` with a token. Never store passwords. Never log tokens.
+- Icon-only buttons need an `aria-label` that includes the server name. Styles go in `src/styles/global.css` using the existing CSS variables.
+- After code changes run `npm run typecheck`.
