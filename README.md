@@ -25,7 +25,7 @@ npm run dev                 # http://localhost:5173
 
 ```env
 VITE_SERVERS=Portal 1|https://api1.retailzpos.com|https://adminapi1.retailzpos.com;Portal 2|https://api2.retailzpos.com|https://adminapi2.retailzpos.com;...
-VITE_ALLOWED_ROLES=ADMIN,SUPPORTAGENT
+VITE_ALLOWED_ROLES=
 VITE_REQUEST_TIMEOUT_MS=20000
 VITE_USE_PROXY=true
 ```
